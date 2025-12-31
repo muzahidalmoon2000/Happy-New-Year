@@ -1,0 +1,524 @@
+<!doctype html>
+<html lang="bn">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Happy New Year Animation</title>
+  <style>
+    :root{
+      --bg1:#070a20;
+      --bg2:#140b2d;
+      --text:#ffffff;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      height:100vh;
+      overflow:hidden;
+      background: radial-gradient(1200px 700px at 50% 35%, #1c2a6a 0%, var(--bg2) 45%, var(--bg1) 100%);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      color:var(--text);
+    }
+
+    #scene{
+      position:relative;
+      width:100%;
+      height:100vh;
+      overflow:hidden;
+    }
+
+    /* Year text */
+    #yearWrap{
+      position:absolute;
+      left:50%;
+      top:46%;
+      transform:translate(-50%,-50%);
+      display:flex;
+      gap:10px;
+      align-items:flex-end;
+      user-select:none;
+    }
+
+    .digit{
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      width:92px;
+      height:120px;
+      font-size:120px;
+      font-weight:800;
+      letter-spacing:1px;
+      text-shadow: 0 10px 30px rgba(0,0,0,.45);
+      position:relative;
+    }
+
+    /* Slot to keep spacing even when 5 is lifted */
+    #slot{
+      width:92px;
+      height:120px;
+      display:inline-flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+    }
+    #slot.empty::after{
+      content:"";
+      display:block;
+      width:92px;
+      height:120px;
+    }
+
+    /* The lifted "5" becomes absolute */
+    .floatingDigit{
+      position:absolute !important;
+      left:0; top:0;
+      z-index:10;
+      pointer-events:none;
+      will-change: transform, opacity;
+    }
+
+    /* Balloons */
+    .balloon{
+      position:absolute;
+      left:0; top:0;
+      width:90px;
+      height:130px;
+      z-index:20;
+      display:none;
+      will-change: transform, opacity;
+      filter: drop-shadow(0 14px 18px rgba(0,0,0,.35));
+    }
+
+    .balloon .body{
+      position:absolute;
+      left:50%;
+      top:0;
+      transform:translateX(-50%);
+      width:80px;
+      height:100px;
+      border-radius: 50% 50% 48% 48%;
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.9) 0%, rgba(255,255,255,.15) 18%, rgba(0,0,0,0) 26%),
+                  radial-gradient(circle at 50% 40%, #ff6aa2 0%, #ff2d79 55%, #b30042 100%);
+    }
+    .balloon.blue .body{
+      background: radial-gradient(circle at 30% 30%, rgba(255,255,255,.9) 0%, rgba(255,255,255,.15) 18%, rgba(0,0,0,0) 26%),
+                  radial-gradient(circle at 50% 40%, #6fd1ff 0%, #149dff 55%, #005a9c 100%);
+    }
+
+    .balloon .knot{
+      position:absolute;
+      left:50%;
+      top:92px;
+      transform:translateX(-50%) rotate(45deg);
+      width:14px;
+      height:14px;
+      background: rgba(255,255,255,.12);
+      border-radius: 2px 2px 6px 6px;
+      filter: brightness(.9);
+    }
+
+    .balloon .string{
+      position:absolute;
+      left:50%;
+      top:105px;
+      transform:translateX(-50%);
+      width:2px;
+      height:120px;
+      background: rgba(255,255,255,.65);
+      border-radius:2px;
+      opacity:.9;
+    }
+
+    /* Payload digit (6) */
+    .payload{
+      position:absolute;
+      left:50%;
+      top:120px;
+      transform:translateX(-50%);
+      width:92px;
+      height:120px;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      font-size:120px;
+      font-weight:900;
+      text-shadow: 0 10px 30px rgba(0,0,0,.45);
+      pointer-events:none;
+    }
+
+    /* Pop sparks */
+    #pop{
+      position:absolute;
+      left:0; top:0;
+      width:1px; height:1px;
+      pointer-events:none;
+      z-index:50;
+      display:none;
+    }
+    #pop .spark{
+      position:absolute;
+      left:0; top:0;
+      width:4px; height:24px;
+      border-radius:8px;
+      transform-origin: 50% 100%;
+      opacity:0;
+      background: linear-gradient(to top, rgba(255,255,255,0) 0%, rgba(255,255,255,.95) 55%, rgba(255,255,255,0) 100%);
+      animation: spark 650ms ease-out forwards;
+    }
+    @keyframes spark{
+      0%{ transform:rotate(var(--r)) translateY(0) scaleY(.6); opacity:0; }
+      15%{ opacity:1; }
+      100%{ transform:rotate(var(--r)) translateY(-70px) scaleY(1.2); opacity:0; }
+    }
+
+    /* Message */
+    #message{
+      position:absolute;
+      left:50%;
+      top:60%;
+      transform:translate(-50%,-50%) scale(.9);
+      font-size:56px;
+      font-weight:900;
+      letter-spacing:1px;
+      opacity:0;
+      text-align:center;
+      text-shadow: 0 16px 40px rgba(0,0,0,.55);
+      z-index:40;
+      pointer-events:none;
+      white-space:nowrap;
+    }
+    #message.show{
+      animation: msgIn 900ms cubic-bezier(.2,.9,.2,1) forwards;
+    }
+    @keyframes msgIn{
+      0%{opacity:0; transform:translate(-50%,-50%) scale(.85);}
+      100%{opacity:1; transform:translate(-50%,-50%) scale(1);}
+    }
+
+    /* Soft floating stars */
+    .star{
+      position:absolute;
+      width:2px; height:2px;
+      background:rgba(255,255,255,.85);
+      border-radius:50%;
+      opacity:.7;
+      animation: twinkle 3.2s ease-in-out infinite;
+    }
+    @keyframes twinkle{
+      0%,100%{opacity:.3; transform:scale(1);}
+      50%{opacity:1; transform:scale(1.6);}
+    }
+
+    /* Fireworks canvas */
+    #fx{
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      z-index:30;
+      pointer-events:none;
+    }
+
+    /* Small helper glow at center */
+    #glow{
+      position:absolute;
+      left:50%;
+      top:46%;
+      transform:translate(-50%,-50%);
+      width:520px;
+      height:260px;
+      background: radial-gradient(circle at 50% 50%, rgba(255,255,255,.13), rgba(255,255,255,0) 70%);
+      filter: blur(2px);
+      z-index:0;
+      pointer-events:none;
+    }
+  </style>
+</head>
+<body>
+  <div id="scene">
+    <canvas id="fx"></canvas>
+    <div id="glow"></div>
+
+    <div id="yearWrap" aria-label="year">
+      <span class="digit">2</span>
+      <span class="digit">0</span>
+      <span class="digit">2</span>
+      <span id="slot" class="digit">
+        <span id="digit5" class="digit" style="width:auto;height:auto;">5</span>
+      </span>
+    </div>
+
+    <!-- Balloons -->
+    <div class="balloon" id="balloonLeft">
+      <div class="body"></div>
+      <div class="knot"></div>
+      <div class="string"></div>
+    </div>
+
+    <div class="balloon blue" id="balloonRight">
+      <div class="body"></div>
+      <div class="knot"></div>
+      <div class="string"></div>
+      <div class="payload" id="payload6">6</div>
+    </div>
+
+    <!-- Pop Sparks -->
+    <div id="pop"></div>
+
+    <!-- Message -->
+    <div id="message">Happy New Year!</div>
+  </div>
+
+  <script>
+    // ---------- Utilities ----------
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+    const scene = document.getElementById('scene');
+    const slot  = document.getElementById('slot');
+    const digit5 = document.getElementById('digit5');
+
+    const balloonLeft  = document.getElementById('balloonLeft');
+    const balloonRight = document.getElementById('balloonRight');
+    const payload6 = document.getElementById('payload6');
+
+    const pop = document.getElementById('pop');
+    const message = document.getElementById('message');
+
+    // ---------- Stars (background) ----------
+    (function addStars(){
+      const count = 70;
+      for(let i=0;i<count;i++){
+        const s = document.createElement('div');
+        s.className = 'star';
+        const x = Math.random()*100;
+        const y = Math.random()*70;  // upper part
+        const d = 1800 + Math.random()*2500;
+        s.style.left = x + 'vw';
+        s.style.top  = y + 'vh';
+        s.style.animationDuration = (2.2 + Math.random()*3.2) + 's';
+        s.style.animationDelay = (Math.random()*2.5) + 's';
+        scene.appendChild(s);
+      }
+    })();
+
+    // ---------- Fireworks (Canvas) ----------
+    const canvas = document.getElementById('fx');
+    const ctx = canvas.getContext('2d');
+    let W=0, H=0;
+    function resize(){
+      W = canvas.width  = window.innerWidth * devicePixelRatio;
+      H = canvas.height = window.innerHeight * devicePixelRatio;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    const particles = [];
+    function burst(x, y, power=1){
+      const n = Math.floor(60 * power);
+      for(let i=0;i<n;i++){
+        const a = Math.random()*Math.PI*2;
+        const sp = (2 + Math.random()*4) * power;
+        particles.push({
+          x: x*devicePixelRatio,
+          y: y*devicePixelRatio,
+          vx: Math.cos(a)*sp*devicePixelRatio,
+          vy: Math.sin(a)*sp*devicePixelRatio,
+          life: 60 + Math.random()*30,
+          size: 1 + Math.random()*2,
+          hue: Math.floor(Math.random()*360)
+        });
+      }
+    }
+
+    function tick(){
+      ctx.clearRect(0,0,W,H);
+
+      // subtle trail
+      ctx.fillStyle = 'rgba(0,0,0,0.18)';
+      ctx.fillRect(0,0,W,H);
+
+      for(let i=particles.length-1;i>=0;i--){
+        const p = particles[i];
+        p.life -= 1;
+        p.vx *= 0.985;
+        p.vy *= 0.985;
+        p.vy += 0.06*devicePixelRatio; // gravity
+        p.x += p.vx;
+        p.y += p.vy;
+
+        const alpha = Math.max(0, Math.min(1, p.life/80));
+        ctx.beginPath();
+        ctx.fillStyle = `hsla(${p.hue}, 95%, 60%, ${alpha})`;
+        ctx.arc(p.x, p.y, p.size*devicePixelRatio, 0, Math.PI*2);
+        ctx.fill();
+
+        if(p.life <= 0) particles.splice(i,1);
+      }
+
+      requestAnimationFrame(tick);
+    }
+    // Start loop (but fireworks will appear later)
+    tick();
+
+    async function fireworksShow(){
+      // multiple bursts for a few seconds
+      for(let i=0;i<10;i++){
+        const x = window.innerWidth*(0.2 + Math.random()*0.6);
+        const y = window.innerHeight*(0.15 + Math.random()*0.35);
+        burst(x, y, 1 + Math.random()*0.6);
+        await sleep(220 + Math.random()*180);
+      }
+      // extra finale
+      for(let i=0;i<7;i++){
+        burst(window.innerWidth*(0.25 + Math.random()*0.5), window.innerHeight*(0.18 + Math.random()*0.35), 1.4);
+        await sleep(140);
+      }
+    }
+
+    // ---------- Pop sparks (DOM) ----------
+    function popSparks(atX, atY){
+      pop.innerHTML = '';
+      pop.style.display = 'block';
+      pop.style.transform = `translate(${atX}px, ${atY}px)`;
+      const sparks = 16;
+      for(let i=0;i<sparks;i++){
+        const sp = document.createElement('div');
+        sp.className = 'spark';
+        sp.style.setProperty('--r', (i*(360/sparks)) + 'deg');
+        // small random tint effect via opacity variations
+        sp.style.opacity = 0;
+        pop.appendChild(sp);
+      }
+      // hide later
+      setTimeout(()=>{ pop.style.display='none'; }, 700);
+    }
+
+    // ---------- Main Animation ----------
+    async function animatePick5(){
+      const sceneRect = scene.getBoundingClientRect();
+      const slotRect  = slot.getBoundingClientRect();
+      const fiveRect  = digit5.getBoundingClientRect();
+
+      balloonLeft.style.display = 'block';
+
+      // Start left outside
+      const start = { x: -180, y: sceneRect.height*0.45 };
+      const target = {
+        x: (slotRect.left - sceneRect.left) - 10,
+        y: (slotRect.top  - sceneRect.top ) - 170
+      };
+
+      // Move balloon to digit
+      const a1 = balloonLeft.animate([
+        { transform: `translate(${start.x}px, ${start.y}px) rotate(-2deg)` , opacity: 0.0 },
+        { opacity: 1.0, offset: 0.12 },
+        { transform: `translate(${target.x}px, ${target.y}px) rotate(2deg)` , opacity: 1.0 }
+      ], { duration: 2400, easing: 'cubic-bezier(.2,.9,.2,1)', fill:'forwards' });
+
+      await a1.finished;
+
+      // Make digit5 absolute at exact current position (so we can lift it)
+      const fx = fiveRect.left - sceneRect.left;
+      const fy = fiveRect.top  - sceneRect.top;
+
+      digit5.classList.add('floatingDigit');
+      digit5.style.left = fx + 'px';
+      digit5.style.top  = fy + 'px';
+
+      // keep slot spacing
+      slot.classList.add('empty');
+
+      // Lift both balloon and 5 upward (as if balloon carries it)
+      const lift = balloonLeft.animate([
+        { transform: `translate(${target.x}px, ${target.y}px) rotate(2deg)`, opacity:1 },
+        { transform: `translate(${target.x+60}px, ${target.y-320}px) rotate(-4deg)`, opacity:0.0 }
+      ], { duration: 2100, easing:'cubic-bezier(.2,.8,.2,1)', fill:'forwards' });
+
+      const lift5 = digit5.animate([
+        { transform:'translate(0,0)', opacity:1 },
+        { transform:'translate(60px,-340px)', opacity:0 }
+      ], { duration: 2100, easing:'cubic-bezier(.2,.8,.2,1)', fill:'forwards' });
+
+      await Promise.all([lift.finished, lift5.finished]);
+
+      digit5.style.display = 'none';
+      balloonLeft.style.display = 'none';
+    }
+
+    async function animateBring6(){
+      const sceneRect = scene.getBoundingClientRect();
+      const slotRect  = slot.getBoundingClientRect();
+
+      balloonRight.style.display = 'block';
+      payload6.style.display = 'flex';
+
+      // Start right outside
+      const start = { x: sceneRect.width + 200, y: sceneRect.height*0.35 };
+      const target = {
+        x: (slotRect.left - sceneRect.left) - 10,
+        y: (slotRect.top  - sceneRect.top ) - 180
+      };
+
+      // Enter with 6
+      const bIn = balloonRight.animate([
+        { transform: `translate(${start.x}px, ${start.y}px) rotate(3deg)`, opacity:0.0 },
+        { opacity:1.0, offset:0.12 },
+        { transform: `translate(${target.x}px, ${target.y}px) rotate(-2deg)`, opacity:1.0 }
+      ], { duration: 2200, easing:'cubic-bezier(.2,.9,.2,1)', fill:'forwards' });
+
+      await bIn.finished;
+
+      // Drop 6 into slot
+      const drop = payload6.animate([
+        { transform:'translateX(-50%) translateY(0)', opacity:1 },
+        { transform:'translateX(-50%) translateY(210px)', opacity:1 }
+      ], { duration: 650, easing:'cubic-bezier(.2,.9,.2,1)', fill:'forwards' });
+
+      await drop.finished;
+
+      // Place "6" in slot (real final)
+      slot.textContent = '6';
+      slot.classList.remove('empty');
+
+      // Hide payload (carried one)
+      payload6.style.display = 'none';
+
+      // Pop balloon + sparks at balloon position
+      const at = {
+        x: target.x + 40,
+        y: target.y + 50
+      };
+
+      popSparks(at.x, at.y);
+
+      const popAnim = balloonRight.animate([
+        { transform:`translate(${target.x}px, ${target.y}px) rotate(-2deg) scale(1)`, opacity:1 },
+        { transform:`translate(${target.x}px, ${target.y}px) rotate(10deg) scale(1.25)`, opacity:1, offset:0.25 },
+        { transform:`translate(${target.x}px, ${target.y}px) rotate(18deg) scale(0.1)`, opacity:0 }
+      ], { duration: 420, easing:'ease-out', fill:'forwards' });
+
+      await popAnim.finished;
+      balloonRight.style.display = 'none';
+    }
+
+    async function showFinale(){
+      message.classList.add('show');
+      // fireworks show
+      await fireworksShow();
+    }
+
+    async function start(){
+      // slight delay for dramatic start
+      await sleep(650);
+      await animatePick5();
+      await sleep(250);
+      await animateBring6();
+      await sleep(250);
+      await showFinale();
+    }
+
+    // Start when ready
+    window.addEventListener('load', start);
+  </script>
+</body>
+</html>
